@@ -10,7 +10,7 @@ fn main() -> Result<()> {
     let lines = sample.lines();
     let numbers = lines.map(|line| line.parse::<u32>());
 
-    let numbers = numbers.collect::<Result<Vec<u32>, _>>()?;
+    let numbers: Vec<_> = numbers.collect::<Result<_, _>>()?;
 
     part1(&numbers)?;
     part2(&numbers)?;
