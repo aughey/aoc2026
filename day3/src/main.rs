@@ -128,7 +128,7 @@ fn main() -> Result<()> {
 fn part2(grid: &Grid) -> Result<()> {
     let count = grid
         .all_corners_rotated()
-        .filter(|c| c.into_iter().all(|tile| **tile == Tile::Tree))
+        .filter(|c| c.iter().all(|tile| **tile == Tile::Tree))
         .count();
     println!("{count}");
     Ok(())
@@ -137,7 +137,7 @@ fn part2(grid: &Grid) -> Result<()> {
 fn part1(grid: &Grid) -> Result<()> {
     let count = grid
         .all_corners()
-        .filter(|c| c.into_iter().all(|tile| **tile == Tile::Tree))
+        .filter(|c| c.iter().all(|tile| **tile == Tile::Tree))
         .count();
     println!("{count}");
     Ok(())

@@ -12,10 +12,10 @@ pub enum Color {
     V,
 }
 
-impl Into<Instruction> for Color {
-    fn into(self) -> Instruction {
+impl From<Color> for Instruction {
+    fn from(value: Color) -> Self {
         Instruction {
-            instruction: Some(self),
+            instruction: Some(value),
         }
     }
 }
@@ -64,10 +64,7 @@ impl Instruction {
 pub fn parse_instructions_list<'a>(
     lines: impl IntoIterator<Item = &'a str>,
 ) -> Result<Vec<Instructions>> {
-    lines
-        .into_iter()
-        .map(|l| Instructions::from_str(l))
-        .collect()
+    lines.into_iter().map(Instructions::from_str).collect()
 }
 
 #[derive(Debug, PartialEq, Clone)]

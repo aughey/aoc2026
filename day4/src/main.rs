@@ -38,41 +38,41 @@ fn part1_count(instructions: &Instructions) -> Result<usize> {
         loop {
             let res = compare(instructions, to_try.iter().cycle());
 
-            if let Some(bad_index) = res {
-                // We found an index in the instruction set that failed.
-
-                // Get the instruction we failed on...
-                let instruction = instructions
-                    .get(bad_index)
-                    .ok_or_else(|| anyhow::anyhow!("Exception: bad_index shoudl be accessible"))?;
-                // And the index of the machine instruction that failed.
-                let try_instruction = {
-                    let try_index = bad_index % to_try.len();
-                    to_try.get_mut(try_index).ok_or_else(|| {
-                        anyhow::anyhow!("Exception: try index should be accessible)")
-                    })?
-                };
-
-                //println!("Bad index: {bad_index}, try_index: {try_index}");
-
-                // Compare these two instructions
-                match (try_instruction.color(), instruction.color()) {
-                    // If our machine instruction is a wildcard and the instruction is real,
-                    // set our machine instruction to that instruction and try the loop again.
-                    (None, Some(c)) => {
-                        *try_instruction = (*c).into();
-                    }
-                    // A wildcard as our instruction isn't possible.
-                    (_, None) => unreachable!(),
-                    // Otherwise, we cannot use this and we need to try the next.
-                    (Some(_), Some(_)) => {
-                        //                        println!(" Cannot replace {try_index} with {c:?}.  Bailing");
-                        break;
-                    }
-                }
-            } else {
-                //println!("Found!!");
+            let Some(bad_index) = res else {
+                // Done!!
                 return Ok(to_try.len());
+            };
+
+            // We found an index in the instruction set that failed.
+
+            // Get the instruction we failed on...
+            let instruction = instructions
+                .get(bad_index)
+                .ok_or_else(|| anyhow::anyhow!("Exception: bad_index shoudl be accessible"))?;
+            // And the index of the machine instruction that failed.
+            let try_instruction = {
+                let try_index = bad_index % to_try.len();
+                to_try
+                    .get_mut(try_index)
+                    .ok_or_else(|| anyhow::anyhow!("Exception: try index should be accessible)"))?
+            };
+
+            //println!("Bad index: {bad_index}, try_index: {try_index}");
+
+            // Compare these two instructions
+            match (try_instruction.color(), instruction.color()) {
+                // If our machine instruction is a wildcard and the instruction is real,
+                // set our machine instruction to that instruction and try the loop again.
+                (None, Some(c)) => {
+                    *try_instruction = (*c).into();
+                }
+                // A wildcard as our instruction isn't possible.
+                (_, None) => unreachable!(),
+                // Otherwise, we cannot use this and we need to try the next.
+                (Some(_), Some(_)) => {
+                    //                        println!(" Cannot replace {try_index} with {c:?}.  Bailing");
+                    break;
+                }
             }
         }
     }
@@ -85,7 +85,7 @@ fn compare<'a>(
     generator: impl IntoIterator<Item = &'a Instruction>,
 ) -> Option<usize> {
     let want = want.into_iter();
-    let zip = want.zip(generator.into_iter());
+    let zip = want.zip(generator);
 
     for (index, (next_w, next_g)) in zip.enumerate() {
         match (next_w.color(), next_g.color()) {
@@ -104,8 +104,8 @@ fn compare<'a>(
 
 fn part2(instructions: &[Instructions]) -> Result<()> {
     let instructions = instructions
-        .into_iter()
-        .flat_map(|i| i.as_ref().into_iter().cloned().collect::<Vec<_>>())
+        .iter()
+        .flat_map(|i| i.as_ref().to_vec())
         .collect::<Vec<_>>();
 
     let instructions = Instructions::from(instructions);

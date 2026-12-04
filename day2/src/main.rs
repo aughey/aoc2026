@@ -45,10 +45,10 @@ fn main() -> Result<()> {
     let lines = data.lines();
 
     // Get all permutations of ORDER
-    let ourselves = ORDER.into_iter().map(|i| [*i, *i]);
+    let ourselves = ORDER.iter().map(|i| [*i, *i]);
 
     let distances = ORDER
-        .into_iter()
+        .iter()
         .permutations(2)
         .map(|perm| [*perm[0], *perm[1]])
         .chain(ourselves)
@@ -80,14 +80,9 @@ fn part2(
     instruction: &[Instruction],
     distances: &HashMap<(Instruction, Instruction), usize>,
 ) -> Result<()> {
-    let mut instruction = instruction.into_iter();
+    let mut instruction = instruction.iter();
 
-    let mut possible = instruction
-        .clone()
-        .into_iter()
-        .skip(1)
-        .cloned()
-        .collect::<Vec<_>>();
+    let mut possible = instruction.clone().skip(1).cloned().collect::<Vec<_>>();
 
     let mut current_position = *instruction
         .next()
@@ -129,7 +124,7 @@ fn part1(
 
     let mut total = 0usize;
     for s in steps {
-        let i0 = s.get(0).expect("windows");
+        let i0 = s.first().expect("windows");
         let i1 = s.get(1).expect("windows");
         let distance = distances
             .get(&(*i0, *i1))
@@ -145,7 +140,7 @@ fn part1(
 }
 
 fn distance_between(i0: Instruction, i1: Instruction) -> usize {
-    let mut sequence = ORDER.into_iter().cycle();
+    let mut sequence = ORDER.iter().cycle();
     // Walk to the i0
     loop {
         let next = sequence.next().unwrap();
