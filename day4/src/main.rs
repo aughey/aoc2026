@@ -59,20 +59,16 @@ fn part1_count(instructions: &Instructions) -> Result<usize> {
 
             //println!("Bad index: {bad_index}, try_index: {try_index}");
 
-            // Compare these two instructions
-            match (try_instruction.color(), instruction.color()) {
-                // If our machine instruction is a wildcard and the instruction is real,
-                // set our machine instruction to that instruction and try the loop again.
-                (None, Some(c)) => {
-                    *try_instruction = (*c).into();
-                }
-                // A wildcard as our instruction isn't possible.
-                (_, None) => unreachable!(),
-                // Otherwise, we cannot use this and we need to try the next.
-                (Some(_), Some(_)) => {
-                    //                        println!(" Cannot replace {try_index} with {c:?}.  Bailing");
-                    break;
-                }
+            // This says that if the instruction we're trying is a wild card and
+            // the instruction we're trying to generate is specific, then rewrite the
+            // instruction to generate that specific color and let the loop try again.
+            if try_instruction.color() == None
+                && let Some(c) = instruction.color()
+            {
+                *try_instruction = (*c).into();
+            } else {
+                // Otherwise, we can't fix this instruction and we need to try a longer one.
+                break;
             }
         }
     }
@@ -103,16 +99,18 @@ fn compare<'a>(
 }
 
 fn part2(instructions: &[Instructions]) -> Result<()> {
-    let instructions = instructions
+    // Concatinate all instructions
+    let instructions: Vec<Instruction> = instructions
         .iter()
-        .flat_map(|i| i.as_ref().to_vec())
-        .collect::<Vec<_>>();
+        .flat_map(|i| i.as_ref())
+        .cloned()
+        .collect();
 
+    // Construct the Instructions object
     let instructions = Instructions::from(instructions);
 
-    let instructions = [instructions];
-
-    part1(&instructions)?;
+    // Put it into the right form for part1
+    part1(&[instructions])?;
 
     Ok(())
 }

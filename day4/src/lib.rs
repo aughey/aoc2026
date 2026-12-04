@@ -91,7 +91,7 @@ impl FromStr for Instructions {
     }
 }
 
-impl AsRef<[Instruction]> for &Instructions {
+impl AsRef<[Instruction]> for Instructions {
     fn as_ref(&self) -> &[Instruction] {
         self.instructions.as_ref()
     }
