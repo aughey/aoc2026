@@ -55,6 +55,12 @@ impl FromStr for Instruction {
     }
 }
 
+impl Instruction {
+    pub fn none() -> Self {
+        Instruction { instruction: None }
+    }
+}
+
 pub fn parse_instructions_list<'a>(
     lines: impl IntoIterator<Item = &'a str>,
 ) -> Result<Vec<Instructions>> {

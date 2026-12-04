@@ -31,8 +31,7 @@ fn part1_count(instructions: &Instructions) -> Result<usize> {
     //println!("Generating for: {instructions:?}");
 
     // Go from shortest to longest, and find the first that will work.
-    let possible_instructions =
-        (1..instructions.len() + 1).map(|len| instructions[0..len].to_vec());
+    let possible_instructions = (1..=instructions.len()).map(|len| instructions[0..len].to_vec());
 
     for mut to_try in possible_instructions {
         // This loop makes mods to to_try based on the compairson.
