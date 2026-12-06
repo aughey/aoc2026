@@ -6,7 +6,12 @@ type Connections = HashMap<u32, HashSet<u32>>;
 
 trait ConOps {
     fn connections(&self, index: u32) -> impl Iterator<Item = u32>;
-    fn walk_edge(&self, prev: u32, cur: u32) -> impl Iterator<Item = u32>;
+    fn walk_edge(&self, prev: u32, cur: u32) -> Vec<u32>;
+    fn adjacent_edges(&self, cur: u32) -> impl Iterator<Item = u32>;
+    fn is_edge(&self, cur: u32) -> bool;
+    fn is_corner(&self, cur: u32) -> bool;
+    fn next_edge(&self, prev: u32, cur: u32) -> Option<u32>;
+    fn walk_under(&self, cur: u32, above: impl Iterator<Item = u32>) -> Result<Vec<u32>>;
 }
 
 impl ConOps for Connections {
@@ -15,7 +20,66 @@ impl ConOps for Connections {
             .into_iter()
             .flat_map(|cons| cons.into_iter().cloned())
     }
-    fn walk_edge(&self, prev: u32, cur: u32) -> impl Iterator<Item = u32> {}
+    fn next_edge(&self, prev: u32, cur: u32) -> Option<u32> {
+        self.adjacent_edges(cur).find(|e| *e != prev)
+    }
+    fn walk_under(&self, cur: u32, above: impl Iterator<Item = u32>) -> Result<Vec<u32>> {
+        let mut cur = cur;
+        let mut res = Vec::new();
+
+        res.push(cur);
+        let mut above = above;
+        let mut prev = above
+            .next()
+            .ok_or_else(|| anyhow::anyhow!("could not get prev"))?;
+
+        loop {
+            let Some(above_num) = above.next() else {
+                return Ok(res);
+            };
+            //            println!("prev: {prev} cur: {cur} above: {above_num}");
+            let next = self
+                .connections(cur)
+                .find(move |c| self.connections(*c).any(|o| o == above_num && *c != prev))
+                .ok_or_else(|| anyhow::anyhow!("not found above"))?;
+            res.push(next);
+            prev = above_num;
+            cur = next;
+        }
+    }
+    fn walk_edge(&self, prev: u32, cur: u32) -> Vec<u32> {
+        let mut prev = prev;
+        let mut cur = cur;
+        let mut res = Vec::new();
+
+        res.push(prev);
+        res.push(cur);
+        loop {
+            if let Some(next) = self.next_edge(prev, cur) {
+                res.push(next);
+                if self.is_corner(next) {
+                    return res;
+                }
+                prev = cur;
+                cur = next;
+            } else {
+                return res;
+            }
+        }
+    }
+
+    fn is_edge(&self, cur: u32) -> bool {
+        self.get(&cur)
+            .is_some_and(|cons| cons.len() == 3 || cons.len() == 2)
+    }
+
+    fn is_corner(&self, cur: u32) -> bool {
+        self.get(&cur).is_some_and(|cons| cons.len() == 2)
+    }
+
+    fn adjacent_edges(&self, cur: u32) -> impl Iterator<Item = u32> {
+        self.connections(cur).filter(|&c| self.is_edge(c))
+    }
 }
 
 fn main() -> Result<()> {
@@ -54,8 +118,6 @@ fn part1(connections: &Connections) -> Result<()> {
         .next()
         .ok_or_else(|| anyhow::anyhow!("No corner"))?;
 
-    println!("corner: {:?}", corner);
-
     let mut adj = adj.into_iter();
 
     let right = *adj.next().ok_or_else(|| anyhow::anyhow!("No right"))?;
@@ -66,7 +128,23 @@ fn part1(connections: &Connections) -> Result<()> {
         .is_none()
         .ok_or_else(|| anyhow::anyhow!("Corner had more than two edges"))?;
 
-    let top_edge = connections.walk_edge(corner, right);
+    let top_edge = connections.walk_edge(*corner, right);
+    let left_edge = connections.walk_edge(*corner, down);
+
+    let mut grid = Vec::new();
+    grid.push(top_edge.clone());
+
+    let mut top_edge = top_edge;
+    for left in left_edge.iter().skip(1) {
+        let line = connections.walk_under(*left, top_edge.into_iter())?;
+        grid.push(line.clone());
+        top_edge = line;
+    }
+
+    let center = &grid[(grid.len()) / 2];
+    let center = center[(center.len()) / 2];
+
+    println!("center: {center}");
 
     Ok(())
 }
