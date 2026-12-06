@@ -149,6 +149,20 @@ fn part1(connections: &Connections) -> Result<()> {
     Ok(())
 }
 
+fn rotate_90(grid: &Vec<Vec<u32>>) -> Vec<Vec<u32>> {
+    let mut new_grid: Vec<Vec<u32>> = Vec::new();
+
+    for y in (0..grid.len()) {
+        let mut new_row = Vec::new();
+        for x in (0..grid.len()) {
+            new_row.push(grid[x][y]);
+        }
+        new_grid.push(new_row);
+    }
+
+    new_grid
+}
+
 fn with_count(
     connections: &Connections,
     count: usize,
