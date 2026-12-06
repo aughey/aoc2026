@@ -1,5 +1,7 @@
 use anyhow::Result;
 
+pub mod parse;
+
 type Number = u32;
 
 #[derive(Debug, PartialEq)]
