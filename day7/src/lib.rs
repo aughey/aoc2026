@@ -1,6 +1,6 @@
 pub mod parse;
 
-#[derive(Debug, PartialEq)]
+#[derive(Debug, PartialEq, Clone)]
 pub enum Instruction {
     Location(String, i32, i32),
     Relative(String, String, i32, i32),

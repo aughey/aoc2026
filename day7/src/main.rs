@@ -2,7 +2,7 @@ use std::collections::HashMap;
 
 use anyhow::Result;
 use day7::Instruction;
-use z3::ast::Int;
+use z3::ast::{Int, Real};
 
 type Coord = (i32, i32);
 type Instructions = HashMap<String, Instruction>;
@@ -15,14 +15,16 @@ fn main() -> Result<()> {
             .ok_or_else(|| anyhow::anyhow!("Usage: prog <file>"))?,
     )?;
 
-    let instructions = data
+    let instructions_vec = data
         .lines()
         .map(day7::parse::parse_line)
         .map(|v| v.map(|inst| (inst.variable(), inst)))
-        .collect::<Result<Instructions, _>>()?;
+        .collect::<Result<Vec<_>, _>>()?;
+
+    let instructions = HashMap::from_iter(instructions_vec.iter().cloned());
 
     part1(&instructions)?;
-    part2(&instructions)?;
+    part2(instructions_vec.as_slice())?;
 
     Ok(())
 }
@@ -39,7 +41,7 @@ fn part1(instructions: &Instructions) -> Result<()> {
     Ok(())
 }
 
-fn part2(instructions: &Instructions) -> Result<()> {
+fn part2(instructions: &[(String, Instruction)]) -> Result<()> {
     // Encode the instructions as solvers
     let solverx = z3::Solver::new();
     let solvery = z3::Solver::new();
@@ -50,33 +52,34 @@ fn part2(instructions: &Instructions) -> Result<()> {
     let mut get_xy = |key: &String| {
         let var_x = variablesx
             .entry(key.clone())
-            .or_insert_with(|| Int::fresh_const(key));
+            .or_insert_with(|| Real::fresh_const(key));
         let var_y = variablesy
             .entry(key.clone())
-            .or_insert_with(|| Int::fresh_const(key));
+            .or_insert_with(|| Real::fresh_const(key));
         (var_x.clone(), var_y.clone())
     };
+    let real = |n: i32| Real::from_rational(i64::from(n), 1);
 
     for (var, inst) in instructions {
         let (var_x, var_y) = get_xy(var);
 
         match inst {
             Instruction::Location(_, x, y) => {
-                solverx.assert(var_x.eq(*x));
-                solvery.assert(var_y.eq(*y));
+                solverx.assert(var_x.eq(real(*x)));
+                solvery.assert(var_y.eq(real(*y)));
             }
             Instruction::Relative(_, other, dx, dy) => {
                 let (other_x, other_y) = get_xy(other);
-                solverx.assert(var_x.eq(other_x + *dx));
-                solvery.assert(var_y.eq(other_y + *dy));
+                solverx.assert(var_x.eq(other_x + real(*dx)));
+                solvery.assert(var_y.eq(other_y + real(*dy)));
             }
             Instruction::Between(_, a, b) => {
                 let (a_x, a_y) = get_xy(a);
                 let (b_x, b_y) = get_xy(b);
 
-                let two = Int::from_i64(2);
+                let two = Real::from_rational(2, 1);
                 solverx.assert((two * var_x).eq(a_x + b_x));
-                let two = Int::from_i64(2);
+                let two = Real::from_rational(2, 1);
                 solvery.assert((two * var_y).eq(a_y + b_y));
             }
         }
@@ -92,8 +95,6 @@ fn part2(instructions: &Instructions) -> Result<()> {
             .get(to_find)
             .ok_or_else(|| anyhow::anyhow!("no answer var"))?,
     );
-
-    println!("Parsed X: {:?}", instructions.get("X"));
 
     for (axis, solver, variable) in [("x", &solverx, answer_x), ("y", &solvery, answer_y)] {
         match solver.check() {
@@ -111,7 +112,7 @@ fn part2(instructions: &Instructions) -> Result<()> {
     Ok(())
 }
 
-type Variables = HashMap<String, Int>;
+type Variables = HashMap<String, Real>;
 
 fn resolve(
     inst: &Instruction,
