@@ -71,23 +71,26 @@ impl Config {
         let seed = self.seed.chars().collect::<Vec<_>>();
 
         for index in start..(start + self.length) {
-            let mut index = index;
-
-            loop {
-                if index < seed.len() {
-                    password.push(seed[index]);
-                    break;
-                }
-                let step = self.index_to_step(index);
-                let previous_step_length = self.step_length(step - 1);
-                let offset_in_step = index - previous_step_length;
-                let step_originating_index = step - 1;
-                let originating_index = step_originating_index + ((step - 1) - offset_in_step);
-                index = originating_index;
-            }
+            password.push(seed[self.big_index_to_original_index(index)]);
         }
 
         password.iter().collect()
+    }
+    fn big_index_to_original_index(&self, index: usize) -> usize {
+        let mut index = index;
+
+        loop {
+            if index < self.seed.len() {
+                break;
+            }
+            let step = self.index_to_step(index);
+            let previous_step_length = self.step_length(step - 1);
+            let offset_in_step = index - previous_step_length;
+            let step_originating_index = step - 1;
+            let originating_index = step_originating_index + ((step - 1) - offset_in_step);
+            index = originating_index;
+        }
+        index
     }
     fn step_length(&self, step: usize) -> usize {
         self.seed.len() + (step * (step + 1)) / 2
